@@ -41,10 +41,12 @@ import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.ListCellRenderer;
 import javax.swing.SwingConstants;
-import javax.swing.UIManager;
 import javax.swing.border.AbstractBorder;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.plaf.basic.BasicTabbedPaneUI;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -55,8 +57,8 @@ import model.Posto;
 import model.Veiculo;
 
 /**
- * Janela principal criada 100% em código (sem JFrame Form / .form).
- * Compatível com Java 8 e tema escuro fiel ao protótipo.
+ * Janela principal criada 100% em código (sem JFrame Form / .form). Compatível
+ * com Java 8 e tema escuro fiel ao protótipo.
  *
  * @author Cleiton Reis
  */
@@ -91,6 +93,7 @@ public class TelaPrincipal extends JFrame {
     private JTextField txtPlaca;
     private JTextField txtModelo;
     private JTextField txtAno;
+    private JTextField txtKmAtualVeiculo;
     private DefaultTableModel modeloTabelaVeiculos;
 
     // Aba Postos
@@ -104,19 +107,31 @@ public class TelaPrincipal extends JFrame {
     private JComboBox<Posto> cmbPostoAbast;
     private JDateChooser dateChooserAbast;
     private JComboBox<String> cmbCombustivel;
-    private JTextField txtPreco;
-    private JTextField txtLitros;
-    private JTextField txtDistancia;
+    private JTextField txtKmInicial;
+    private JTextField txtKmFinal;
+    private JTextField txtPrecoLitro;
+    private JTextField txtValorAbastecido;
+    private JTextField txtLitrosCalculados;
     private JLabel lblMediaCalculada;
+    private JLabel lblDetalheCalculo;
 
     // Aba Listagem
     private DefaultTableModel modeloTabelaRelatorio;
 
+    public static void main(String[] args) {
+        java.awt.EventQueue.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                new TelaPrincipal().setVisible(true);
+            }
+        });
+    }
+
     public TelaPrincipal() {
         setTitle("Controle de Abastecimento de Veículos");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1180, 690);
-        setMinimumSize(new Dimension(960, 580));
+        setSize(1280, 720);
+        setMinimumSize(new Dimension(1000, 600));
         setLocationRelativeTo(null);
 
         montarInterface();
@@ -148,7 +163,7 @@ public class TelaPrincipal extends JFrame {
     private JPanel envolverAba(JPanel conteudo) {
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setBackground(BG_MAIN);
-        wrapper.setBorder(new EmptyBorder(22, 48, 24, 48));
+        wrapper.setBorder(new EmptyBorder(22, 36, 24, 36));
         wrapper.add(conteudo, BorderLayout.CENTER);
         return wrapper;
     }
@@ -156,7 +171,7 @@ public class TelaPrincipal extends JFrame {
     private JPanel criarHeader() {
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(BG_SURFACE);
-        header.setBorder(new EmptyBorder(14, 48, 10, 48));
+        header.setBorder(new EmptyBorder(14, 36, 10, 36));
 
         JPanel brand = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         brand.setOpaque(false);
@@ -237,6 +252,7 @@ public class TelaPrincipal extends JFrame {
         cmb.setBackground(BG_INPUT);
         cmb.setForeground(TEXT_PRIMARY);
         cmb.setFont(FONT_BASE);
+        cmb.setOpaque(true);
         cmb.setPreferredSize(new Dimension(0, 38));
         cmb.setBorder(new RoundedBorder(BORDER_COLOR, 10));
         cmb.setUI(new DarkComboBoxUI());
@@ -258,43 +274,53 @@ public class TelaPrincipal extends JFrame {
     }
 
     private void estilizarDateChooser(final JDateChooser chooser) {
-        chooser.setBackground(BG_INPUT);
-        chooser.setForeground(TEXT_PRIMARY);
-        chooser.setOpaque(true);
-        chooser.setBorder(new RoundedBorder(BORDER_COLOR, 10));
+    chooser.setBackground(BG_INPUT);
+    chooser.setForeground(TEXT_PRIMARY);
+    chooser.setOpaque(true);
+    chooser.setBorder(new RoundedBorder(BORDER_COLOR, 10));
 
-        Component comp = chooser.getDateEditor().getUiComponent();
-        if (comp instanceof JTextField) {
-            final JTextField txtData = (JTextField) comp;
-            txtData.setBackground(BG_INPUT);
-            txtData.setForeground(TEXT_PRIMARY);
-            txtData.setCaretColor(ACCENT_LIGHT);
-            txtData.setFont(FONT_BASE);
-            txtData.setOpaque(true);
-            txtData.setBorder(new EmptyBorder(6, 12, 6, 6));
-            txtData.addFocusListener(new FocusAdapter() {
-                @Override
-                public void focusGained(FocusEvent e) {
-                    txtData.setBackground(BG_INPUT);
-                    txtData.setForeground(TEXT_PRIMARY);
-                }
+    Component comp = chooser.getDateEditor().getUiComponent();
+    if (comp instanceof JTextField) {
+        final JTextField txtData = (JTextField) comp;
+        txtData.setBackground(BG_INPUT);
+        txtData.setForeground(TEXT_PRIMARY);
+        txtData.setDisabledTextColor(TEXT_PRIMARY);
+        txtData.setCaretColor(ACCENT_LIGHT);
+        txtData.setFont(FONT_BASE);
+        txtData.setOpaque(true);
+        txtData.setBorder(new EmptyBorder(6, 12, 6, 6));
 
-                @Override
-                public void focusLost(FocusEvent e) {
-                    txtData.setBackground(BG_INPUT);
-                    txtData.setForeground(TEXT_PRIMARY);
-                }
+        FocusAdapter forcarCor = new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                txtData.setBackground(BG_INPUT);
+                txtData.setForeground(TEXT_PRIMARY);
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                txtData.setBackground(BG_INPUT);
+                txtData.setForeground(TEXT_PRIMARY);
+            }
+        };
+        txtData.addFocusListener(forcarCor);
+
+        chooser.addPropertyChangeListener("date", evt -> {
+            javax.swing.SwingUtilities.invokeLater(() -> {
+                txtData.setBackground(BG_INPUT);
+                txtData.setForeground(TEXT_PRIMARY);
             });
-        }
+        });
+    }
 
-        JButton btnCalendario = chooser.getCalendarButton();
-        if (btnCalendario != null) {
-            btnCalendario.setBackground(BG_HEADER_TBL);
-            btnCalendario.setForeground(TEXT_SECONDARY);
-            btnCalendario.setBorder(new EmptyBorder(0, 8, 0, 8));
-            btnCalendario.setFocusPainted(false);
-            btnCalendario.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        }
+    JButton btnCalendario = chooser.getCalendarButton();
+    if (btnCalendario != null) {
+        btnCalendario.setBackground(BG_HEADER_TBL);
+        btnCalendario.setForeground(TEXT_SECONDARY);
+        btnCalendario.setBorder(new EmptyBorder(0, 8, 0, 8));
+        btnCalendario.setFocusPainted(false);
+        btnCalendario.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+    }
     }
 
     private JButton criarBotao(String texto, Color fundo, Color textoCor, boolean outline) {
@@ -341,6 +367,9 @@ public class TelaPrincipal extends JFrame {
         tabela.setShowVerticalLines(false);
         tabela.setShowHorizontalLines(true);
         tabela.setFillsViewportHeight(true);
+        if (destacarRelatorio) {
+            tabela.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        }
 
         JTableHeader header = tabela.getTableHeader();
         header.setReorderingAllowed(false);
@@ -356,11 +385,11 @@ public class TelaPrincipal extends JFrame {
                 lbl.setFont(FONT_LABEL);
                 lbl.setText(value != null ? value.toString().toUpperCase() : "");
                 lbl.setOpaque(true);
-                lbl.setHorizontalAlignment(destacarRelatorio && column >= 6
-                        ? SwingConstants.RIGHT : SwingConstants.LEFT);
+                boolean alinharDireita = destacarRelatorio && column >= 3 && column <= 10;
+                lbl.setHorizontalAlignment(alinharDireita ? SwingConstants.RIGHT : SwingConstants.LEFT);
                 lbl.setBorder(BorderFactory.createCompoundBorder(
                         BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR),
-                        new EmptyBorder(0, 14, 0, 14)
+                        new EmptyBorder(0, 12, 0, 12)
                 ));
                 return lbl;
             }
@@ -377,17 +406,22 @@ public class TelaPrincipal extends JFrame {
                     lbl.setForeground(TEXT_PRIMARY);
                 }
                 lbl.setFont(column == 0 ? FONT_BOLD : FONT_BASE);
-                lbl.setHorizontalAlignment(destacarRelatorio && column >= 6
-                        ? SwingConstants.RIGHT : SwingConstants.LEFT);
-                lbl.setBorder(new EmptyBorder(0, 14, 0, 14));
+                boolean alinharDireita = destacarRelatorio && column >= 3 && column <= 10;
+                lbl.setHorizontalAlignment(alinharDireita ? SwingConstants.RIGHT : SwingConstants.LEFT);
+                lbl.setBorder(new EmptyBorder(0, 12, 0, 12));
 
                 if (destacarRelatorio) {
-                    if (column == 5 && value != null) {
+                    if (column == 2 && value != null) {
                         String comb = value.toString();
-                        if ("Gasolina".equalsIgnoreCase(comb)) lbl.setForeground(WARNING_CLR);
-                        else if ("Etanol".equalsIgnoreCase(comb)) lbl.setForeground(SUCCESS);
-                        else if ("Diesel".equalsIgnoreCase(comb)) lbl.setForeground(DIESEL_CLR);
-                        else lbl.setForeground(ACCENT_LIGHT);
+                        if ("Gasolina".equalsIgnoreCase(comb)) {
+                            lbl.setForeground(WARNING_CLR);
+                        } else if ("Etanol".equalsIgnoreCase(comb)) {
+                            lbl.setForeground(SUCCESS);
+                        } else if ("Diesel".equalsIgnoreCase(comb)) {
+                            lbl.setForeground(DIESEL_CLR);
+                        } else {
+                            lbl.setForeground(ACCENT_LIGHT);
+                        }
                         lbl.setFont(FONT_BOLD);
                     }
                     if (column == 9) {
@@ -399,8 +433,12 @@ public class TelaPrincipal extends JFrame {
             }
         };
 
+        int[] largurasPlanilha = {105, 145, 105, 95, 95, 105, 95, 115, 110, 105, 105, 80};
         for (int i = 0; i < tabela.getColumnCount(); i++) {
             tabela.getColumnModel().getColumn(i).setCellRenderer(cellRenderer);
+            if (destacarRelatorio && i < largurasPlanilha.length) {
+                tabela.getColumnModel().getColumn(i).setPreferredWidth(largurasPlanilha[i]);
+            }
         }
         return tabela;
     }
@@ -421,26 +459,29 @@ public class TelaPrincipal extends JFrame {
         card.setLayout(new BorderLayout(0, 12));
         card.add(criarTituloCard("Cadastrar Novo Veículo"), BorderLayout.NORTH);
 
-        JPanel form = new JPanel(new GridLayout(2, 4, 14, 6));
+        JPanel form = new JPanel(new GridLayout(2, 5, 14, 6));
         form.setOpaque(false);
         txtPlaca = criarInput("Ex: ABC-1D23");
         txtModelo = criarInput("Ex: Corolla XEi");
         txtAno = criarInput("Ex: 2023");
+        txtKmAtualVeiculo = criarInput("Ex: 96569");
         JButton btnSalvar = criarBotao("Salvar Veículo", ACCENT, Color.WHITE, false);
         btnSalvar.addActionListener(e -> salvarVeiculo());
 
         form.add(criarLabelCampo("Placa"));
         form.add(criarLabelCampo("Modelo"));
         form.add(criarLabelCampo("Ano"));
+        form.add(criarLabelCampo("KM Atual"));
         form.add(new JLabel(""));
         form.add(txtPlaca);
         form.add(txtModelo);
         form.add(txtAno);
+        form.add(txtKmAtualVeiculo);
         form.add(btnSalvar);
 
         card.add(form, BorderLayout.CENTER);
 
-        modeloTabelaVeiculos = new DefaultTableModel(new Object[]{"Placa", "Modelo", "Ano"}, 0) {
+        modeloTabelaVeiculos = new DefaultTableModel(new Object[]{"Placa", "Modelo", "Ano", "KM Atual"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -508,10 +549,12 @@ public class TelaPrincipal extends JFrame {
         cardForm.setLayout(new BorderLayout(0, 12));
         cardForm.add(criarTituloCard("Registrar Abastecimento"), BorderLayout.NORTH);
 
-        JPanel form = new JPanel(new GridLayout(8, 2, 14, 8));
+        JPanel form = new JPanel(new GridLayout(10, 2, 14, 6));
         form.setOpaque(false);
 
         cmbVeiculoAbast = criarCombo();
+        cmbVeiculoAbast.addActionListener(e -> preencherKmInicialDoVeiculo());
+
         cmbPostoAbast = criarCombo();
         dateChooserAbast = new JDateChooser();
         dateChooserAbast.setDateFormatString("dd/MM/yyyy");
@@ -520,25 +563,61 @@ public class TelaPrincipal extends JFrame {
         cmbCombustivel = criarCombo();
         cmbCombustivel.setModel(new DefaultComboBoxModel<String>(
                 new String[]{"Gasolina", "Etanol", "Diesel", "GNV"}));
-        txtPreco = criarInput("0,00");
-        txtLitros = criarInput("0,00");
-        txtDistancia = criarInput("Ex: 420.5");
+
+        txtKmInicial = criarInput("Puxa do veículo / último KM final");
+        txtKmFinal = criarInput("Opcional (preenche no próximo)");
+        txtPrecoLitro = criarInput("Ex: 5,99");
+        txtValorAbastecido = criarInput("Ex: 100,00");
+
+        txtLitrosCalculados = criarInput("0,000");
+        txtLitrosCalculados.setEditable(false);
+        txtLitrosCalculados.setFocusable(false);
+        txtLitrosCalculados.setBackground(BG_HEADER_TBL);
+
+        DocumentListener recalcListener = new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                atualizarPreviewMedia();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                atualizarPreviewMedia();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                atualizarPreviewMedia();
+            }
+        };
+        txtKmInicial.getDocument().addDocumentListener(recalcListener);
+        txtKmFinal.getDocument().addDocumentListener(recalcListener);
+        txtPrecoLitro.getDocument().addDocumentListener(recalcListener);
+        txtValorAbastecido.getDocument().addDocumentListener(recalcListener);
 
         form.add(criarLabelCampo("Veículo"));
         form.add(criarLabelCampo("Posto"));
         form.add(cmbVeiculoAbast);
         form.add(cmbPostoAbast);
+
         form.add(criarLabelCampo("Data do Abastecimento"));
         form.add(criarLabelCampo("Tipo de Combustível"));
         form.add(dateChooserAbast);
         form.add(cmbCombustivel);
-        form.add(criarLabelCampo("Preço Pago (R$)"));
-        form.add(criarLabelCampo("Quantidade de Litros (L)"));
-        form.add(txtPreco);
-        form.add(txtLitros);
-        form.add(criarLabelCampo("Distância Percorrida (km)"));
+
+        form.add(criarLabelCampo("KM Inicial"));
+        form.add(criarLabelCampo("KM Final (Opcional)"));
+        form.add(txtKmInicial);
+        form.add(txtKmFinal);
+
+        form.add(criarLabelCampo("Preço do Combustível (R$/L)"));
+        form.add(criarLabelCampo("Valor a Abastecer (R$)"));
+        form.add(txtPrecoLitro);
+        form.add(txtValorAbastecido);
+
+        form.add(criarLabelCampo("Litros Abastecidos (Calculado)"));
         form.add(new JLabel(""));
-        form.add(txtDistancia);
+        form.add(txtLitrosCalculados);
         form.add(new JLabel(""));
 
         cardForm.add(form, BorderLayout.CENTER);
@@ -553,7 +632,8 @@ public class TelaPrincipal extends JFrame {
         JPanel topoMedia = new JPanel(new BorderLayout(0, 6));
         topoMedia.setOpaque(false);
         topoMedia.add(criarTituloCard("Resumo do Cálculo"), BorderLayout.NORTH);
-        JLabel desc = new JLabel("<html>Informe a distância e os litros para calcular o consumo médio.</html>");
+        JLabel desc = new JLabel(
+                "<html>Informe preço do litro, valor abastecido e KM inicial. O KM final fecha o ciclo quando informado.</html>");
         desc.setForeground(TEXT_SECONDARY);
         desc.setFont(FONT_BASE);
         topoMedia.add(desc, BorderLayout.CENTER);
@@ -571,16 +651,21 @@ public class TelaPrincipal extends JFrame {
             }
         };
         boxMedia.setOpaque(false);
-        boxMedia.setBorder(new EmptyBorder(24, 12, 24, 12));
+        boxMedia.setBorder(new EmptyBorder(20, 12, 20, 12));
 
         JLabel lblMediaTitulo = criarLabelCampo("Média por Litro");
         lblMediaTitulo.setHorizontalAlignment(SwingConstants.CENTER);
-        lblMediaCalculada = new JLabel("0.00 km/L", SwingConstants.CENTER);
-        lblMediaCalculada.setFont(new Font("SansSerif", Font.BOLD, 30));
+        lblMediaCalculada = new JLabel("0.000 km/L", SwingConstants.CENTER);
+        lblMediaCalculada.setFont(new Font("SansSerif", Font.BOLD, 28));
         lblMediaCalculada.setForeground(ACCENT_LIGHT);
+
+        lblDetalheCalculo = new JLabel("KM Rodados: 0 | Custo/KM: R$ 0,00", SwingConstants.CENTER);
+        lblDetalheCalculo.setFont(FONT_BASE);
+        lblDetalheCalculo.setForeground(TEXT_SECONDARY);
 
         boxMedia.add(lblMediaTitulo, BorderLayout.NORTH);
         boxMedia.add(lblMediaCalculada, BorderLayout.CENTER);
+        boxMedia.add(lblDetalheCalculo, BorderLayout.SOUTH);
 
         JPanel acoes = new JPanel(new GridLayout(2, 1, 0, 10));
         acoes.setOpaque(false);
@@ -616,7 +701,7 @@ public class TelaPrincipal extends JFrame {
         JLabel h2 = new JLabel("Histórico Completo de Abastecimentos");
         h2.setFont(new Font("SansSerif", Font.BOLD, 16));
         h2.setForeground(TEXT_PRIMARY);
-        JLabel sub = new JLabel("Visualize todos os registros consolidados");
+        JLabel sub = new JLabel("Visualize todos os registros consolidados no formato da planilha");
         sub.setFont(FONT_BASE);
         sub.setForeground(TEXT_SECONDARY);
         textos.add(h2);
@@ -630,8 +715,9 @@ public class TelaPrincipal extends JFrame {
 
         modeloTabelaRelatorio = new DefaultTableModel(
                 new Object[]{
-                    "Placa", "Modelo", "Ano", "Posto", "Data",
-                    "Combustível", "Preço", "Litros", "Distância", "Média/L"
+                    "DATA", "POSTO", "COMBUSTÍVEL", "KM INICIAL", "KM FINAL",
+                    "KM RODADOS", "LITRO", "CUSTO TOTAL", "CUSTO/LITRO",
+                    "KM/LITRO", "CUSTO/KM", "DIAS"
                 }, 0
         ) {
             @Override
@@ -662,20 +748,26 @@ public class TelaPrincipal extends JFrame {
             String placa = txtPlaca.getText().trim();
             String modelo = txtModelo.getText().trim();
             int ano = Integer.parseInt(txtAno.getText().trim());
+            Double kmAtual = parseDecimalOpcional(txtKmAtualVeiculo.getText());
 
             if (placa.isEmpty() || modelo.isEmpty()) {
                 mostrarErro("Preencha placa e modelo.");
                 return;
             }
+            if (kmAtual == null || kmAtual < 0) {
+                mostrarErro("Informe o KM atual do veículo.");
+                return;
+            }
 
-            veiculoDAO.inserir(new Veiculo(placa, modelo, ano));
+            veiculoDAO.inserir(new Veiculo(placa, modelo, ano, kmAtual));
             txtPlaca.setText("");
             txtModelo.setText("");
             txtAno.setText("");
+            txtKmAtualVeiculo.setText("");
             carregarVeiculos();
             JOptionPane.showMessageDialog(this, "Veículo salvo com sucesso.");
         } catch (NumberFormatException ex) {
-            mostrarErro("Ano inválido.");
+            mostrarErro("Ano ou KM atual inválido.");
         } catch (SQLException ex) {
             mostrarErro("Erro ao salvar veículo: " + ex.getMessage());
         }
@@ -708,16 +800,121 @@ public class TelaPrincipal extends JFrame {
         }
     }
 
-    private void atualizarPreviewMedia() {
+    private void preencherKmInicialDoVeiculo() {
+        Veiculo selecionado = (Veiculo) cmbVeiculoAbast.getSelectedItem();
+        if (selecionado == null) {
+            return;
+        }
         try {
-            double litros = Double.parseDouble(txtLitros.getText().replace(",", ".").trim());
-            double distancia = Double.parseDouble(txtDistancia.getText().replace(",", ".").trim());
-            double media = abastecimentoDAO.calcularMedia(distancia, litros);
-            lblMediaCalculada.setText(String.format("%.2f km/L", media));
-        } catch (NumberFormatException ex) {
-            mostrarErro("Informe números válidos para litros e distância.");
+            double kmSugerido = abastecimentoDAO.buscarKmInicialSugerido(selecionado.getPlacaDoCarro());
+            txtKmInicial.setText(kmSugerido > 0 ? String.format("%.0f", kmSugerido) : "");
+            txtKmFinal.setText("");
+        } catch (SQLException ex) {
+            txtKmInicial.setText(selecionado.getKmAtual() > 0
+                    ? String.format("%.0f", selecionado.getKmAtual()) : "");
         }
     }
+
+    private Double parseDecimalOpcional(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        String limpo = texto.replace("R$", "").replace(" ", "").replace(",", ".").trim();
+        if (limpo.isEmpty()) {
+            return null;
+        }
+        return Double.parseDouble(limpo);
+    }
+
+    private void atualizarPreviewMedia() {
+    try {
+        Double precoLitro = parseDecimalOpcional(txtPrecoLitro.getText());
+        Double valorTotal = parseDecimalOpcional(txtValorAbastecido.getText());
+        Double kmIni = parseDecimalOpcional(txtKmInicial.getText());
+        Double kmFim = parseDecimalOpcional(txtKmFinal.getText());
+
+        double litrosDigitados = 0.0;
+        if (precoLitro != null && valorTotal != null && precoLitro > 0 && valorTotal > 0) {
+            litrosDigitados = abastecimentoDAO.calcularLitrosPorValor(valorTotal, precoLitro);
+            txtLitrosCalculados.setText(String.format("%.3f", litrosDigitados));
+        } else {
+            txtLitrosCalculados.setText("0,000");
+        }
+
+        // 1. Se o KM Final foi informado no formulário atual, calcula direto do trecho atual
+        if (kmIni != null && kmFim != null && kmFim > 0 && kmFim >= kmIni && litrosDigitados > 0) {
+            double kmRodados = kmFim - kmIni;
+            double media = abastecimentoDAO.calcularMedia(kmRodados, litrosDigitados);
+            double custoKm = (valorTotal != null)
+                    ? abastecimentoDAO.calcularCustoPorKm(valorTotal, kmRodados)
+                    : 0.0;
+
+            lblMediaCalculada.setText(String.format("%.3f km/L", media));
+            lblDetalheCalculo.setText(String.format(
+                    "KM Rodados: %.0f | Custo/KM: R$ %.2f", kmRodados, custoKm
+            ));
+            return;
+        }
+
+        // 2. Caso contrário, busca o último abastecimento aberto no banco e calcula o fechamento dele
+        Veiculo veiculo = (Veiculo) cmbVeiculoAbast.getSelectedItem();
+        if (veiculo != null && kmIni != null && kmIni > 0) {
+            double[] aberto = abastecimentoDAO.buscarUltimoAbastecimentoAberto(veiculo.getPlacaDoCarro());
+            if (aberto != null && kmIni >= aberto[0] && aberto[1] > 0) {
+                double kmRodadosBanco = kmIni - aberto[0];
+                double mediaBanco = abastecimentoDAO.calcularMedia(kmRodadosBanco, aberto[1]);
+                double custoKmBanco = abastecimentoDAO.calcularCustoPorKm(aberto[2], kmRodadosBanco);
+
+                lblMediaCalculada.setText(String.format("%.3f km/L", mediaBanco));
+                lblDetalheCalculo.setText(String.format(
+                        "Fechando anterior | KM: %.0f | Custo/KM: R$ %.2f", kmRodadosBanco, custoKmBanco
+                ));
+                return;
+            }
+
+            // 3. Fallback: usa o último registro de referência no banco (aberto ou fechado)
+            double[] ref = abastecimentoDAO.buscarUltimoAbastecimentoReferencia(veiculo.getPlacaDoCarro());
+            if (ref != null && ref[2] > 0) {
+                double baseKm = (ref[1] > 0 && kmIni > ref[1]) ? ref[1] : ref[0];
+                double kmRef = (kmIni > baseKm) ? (kmIni - baseKm) : (ref[1] - ref[0]);
+                if (kmRef > 0) {
+                    double mediaRef = abastecimentoDAO.calcularMedia(kmRef, ref[2]);
+                    double custoKmRef = abastecimentoDAO.calcularCustoPorKm(ref[3], kmRef);
+                    if (mediaRef <= 0 && ref[4] > 0) {
+                        mediaRef = ref[4];
+                    }
+
+                    lblMediaCalculada.setText(String.format("%.3f km/L", mediaRef));
+                    lblDetalheCalculo.setText(String.format(
+                            "Base banco | KM: %.0f | Custo/KM: R$ %.2f", kmRef, custoKmRef
+                    ));
+                    return;
+                }
+                if (ref[4] > 0) {
+                    lblMediaCalculada.setText(String.format("%.3f km/L", ref[4]));
+                    lblDetalheCalculo.setText("Última média no banco");
+                    return;
+                }
+            }
+
+            // 4. Última média consolidada do veículo
+            double ultimaMedia = abastecimentoDAO.buscarUltimaMediaConsolidada(veiculo.getPlacaDoCarro());
+            lblMediaCalculada.setText(String.format("%.3f km/L", ultimaMedia));
+            lblDetalheCalculo.setText("Aguardando próximo KM para fechar ciclo");
+            return;
+        }
+
+        lblMediaCalculada.setText("0.000 km/L");
+        lblDetalheCalculo.setText("KM Rodados: 0 | Custo/KM: R$ 0,00");
+    } catch (NumberFormatException ex) {
+        txtLitrosCalculados.setText("0,000");
+        lblMediaCalculada.setText("0.000 km/L");
+        lblDetalheCalculo.setText("Verifique os números informados");
+    } catch (SQLException ex) {
+        lblMediaCalculada.setText("0.000 km/L");
+        lblDetalheCalculo.setText("Erro ao consultar banco");
+    }
+}
 
     private void salvarAbastecimento() {
         try {
@@ -733,14 +930,27 @@ public class TelaPrincipal extends JFrame {
                 return;
             }
 
-            double preco = Double.parseDouble(txtPreco.getText().replace(",", ".").trim());
-            double litros = Double.parseDouble(txtLitros.getText().replace(",", ".").trim());
-            double distancia = Double.parseDouble(txtDistancia.getText().replace(",", ".").trim());
+            Double precoLitro = parseDecimalOpcional(txtPrecoLitro.getText());
+            Double valorTotal = parseDecimalOpcional(txtValorAbastecido.getText());
+            Double kmIni = parseDecimalOpcional(txtKmInicial.getText());
+            Double kmFim = parseDecimalOpcional(txtKmFinal.getText());
 
-            if (litros <= 0) {
-                mostrarErro("A quantidade de litros deve ser maior que zero.");
+            if (precoLitro == null || precoLitro <= 0 || valorTotal == null || valorTotal <= 0) {
+                mostrarErro("Informe preço do combustível e valor a abastecer maiores que zero.");
                 return;
             }
+            if (kmIni == null || kmIni < 0) {
+                mostrarErro("Informe um KM Inicial válido.");
+                return;
+            }
+            if (kmFim != null && kmFim > 0 && kmFim < kmIni) {
+                mostrarErro("KM Final não pode ser menor que o KM Inicial.");
+                return;
+            }
+
+            double litros = abastecimentoDAO.calcularLitrosPorValor(valorTotal, precoLitro);
+            double kmFinalValor = (kmFim != null && kmFim > 0) ? kmFim : 0.0;
+            double distancia = (kmFinalValor > 0) ? (kmFinalValor - kmIni) : 0.0;
 
             Posto posto = (Posto) cmbPostoAbast.getSelectedItem();
 
@@ -749,21 +959,34 @@ public class TelaPrincipal extends JFrame {
             ab.setPostoId(posto != null ? posto.getId() : null);
             ab.setDataDeAbastecimento(data);
             ab.setTipoCombustivel((String) cmbCombustivel.getSelectedItem());
-            ab.setPrecoPago(preco);
+            ab.setKmInicial(kmIni);
+            ab.setKmFinal(kmFinalValor);
+            ab.setPrecoLitro(precoLitro);
+            ab.setPrecoPago(valorTotal);
             ab.setQuantidadeDeLitros(litros);
             ab.setDistanciaPercorrida(distancia);
 
             abastecimentoDAO.inserir(ab);
-            lblMediaCalculada.setText(String.format("%.2f km/L", ab.getMediaPorLitro()));
-            txtPreco.setText("");
-            txtLitros.setText("");
-            txtDistancia.setText("");
+
+            double media = abastecimentoDAO.calcularMedia(distancia, litros);
+            double custoKm = abastecimentoDAO.calcularCustoPorKm(valorTotal, distancia);
+            lblMediaCalculada.setText(String.format("%.3f km/L", media));
+            lblDetalheCalculo.setText(String.format(
+                    "KM Rodados: %.0f | Custo/KM: R$ %.2f", distancia, custoKm
+            ));
+
+            txtKmFinal.setText("");
+            txtPrecoLitro.setText("");
+            txtValorAbastecido.setText("");
+            txtLitrosCalculados.setText("0,000");
             dateChooserAbast.setDate(null);
 
+            carregarVeiculos();
+            preencherKmInicialDoVeiculo();
             carregarRelatorio();
             JOptionPane.showMessageDialog(this, "Abastecimento salvo com sucesso.");
         } catch (NumberFormatException ex) {
-            mostrarErro("Verifique preço, litros e distância.");
+            mostrarErro("Verifique KM, preço do litro e valor a abastecer.");
         } catch (SQLException ex) {
             mostrarErro("Erro ao salvar abastecimento: " + ex.getMessage());
         }
@@ -778,7 +1001,10 @@ public class TelaPrincipal extends JFrame {
 
         for (Veiculo v : lista) {
             modeloTabelaVeiculos.addRow(new Object[]{
-                v.getPlacaDoCarro(), v.getModeloDoCarro(), v.getAnoDoCarro()
+                v.getPlacaDoCarro(),
+                v.getModeloDoCarro(),
+                v.getAnoDoCarro(),
+                String.format("%.0f", v.getKmAtual())
             });
             modelPosto.addElement(v);
             modelAbast.addElement(v);
@@ -790,6 +1016,10 @@ public class TelaPrincipal extends JFrame {
         boolean temVeiculos = !lista.isEmpty();
         cmbVeiculoPosto.setEnabled(temVeiculos);
         cmbVeiculoAbast.setEnabled(temVeiculos);
+
+        if (temVeiculos) {
+            preencherKmInicialDoVeiculo();
+        }
     }
 
     private void carregarPostos() throws SQLException {
@@ -824,50 +1054,34 @@ public class TelaPrincipal extends JFrame {
         JOptionPane.showMessageDialog(this, mensagem, "Aviso", JOptionPane.WARNING_MESSAGE);
     }
 
-    // ---- Classes auxiliares de visual ----
+    private static class PlaceholderTextField extends JTextField {
 
-    private static class DarkComboBoxUI extends BasicComboBoxUI {
-        @Override
-        protected JButton createArrowButton() {
-            JButton btn = new JButton("▼");
-            btn.setFont(new Font("SansSerif", Font.PLAIN, 10));
-            btn.setForeground(TEXT_SECONDARY);
-            btn.setBackground(BG_HEADER_TBL);
-            btn.setBorder(new EmptyBorder(0, 8, 0, 8));
-            btn.setFocusPainted(false);
-            btn.setContentAreaFilled(false);
-            btn.setOpaque(true);
-            return btn;
+        private final String placeholder;
+
+        PlaceholderTextField(String placeholder) {
+            this.placeholder = placeholder;
         }
 
         @Override
-        public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean hasFocus) {
-            g.setColor(BG_INPUT);
-            g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-        }
-
-        @Override
-        public void paintCurrentValue(Graphics g, Rectangle bounds, boolean hasFocus) {
-            Object item = comboBox.getSelectedItem();
-            String texto = item != null ? item.toString() : "";
-            g.setColor(BG_INPUT);
-            g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-            g.setFont(comboBox.getFont());
-            g.setColor(comboBox.isEnabled() ? TEXT_PRIMARY : TEXT_PLACEHOLDER);
-            FontMetrics fm = g.getFontMetrics();
-            int y = bounds.y + ((bounds.height - fm.getHeight()) / 2) + fm.getAscent();
-            g.drawString(texto, bounds.x + 10, y);
-        }
-
-        @Override
-        public void paint(Graphics g, JComponent c) {
-            g.setColor(BG_INPUT);
-            g.fillRect(0, 0, c.getWidth(), c.getHeight());
-            super.paint(g, c);
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (!isEditable() || getText().length() > 0 || placeholder == null) {
+                return;
+            }
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setColor(TEXT_PLACEHOLDER);
+            g2.setFont(getFont());
+            Insets ins = getInsets();
+            FontMetrics fm = g2.getFontMetrics();
+            int y = ins.top + fm.getAscent() + ((getHeight() - ins.top - ins.bottom - fm.getHeight()) / 2);
+            g2.drawString(placeholder, ins.left, y);
+            g2.dispose();
         }
     }
 
     private static class RoundedBorder extends AbstractBorder {
+
         private final Color color;
         private final int radius;
 
@@ -886,120 +1100,87 @@ public class TelaPrincipal extends JFrame {
         }
     }
 
-    private static class PlaceholderTextField extends JTextField {
-        private final String placeholder;
+    private static class DarkComboBoxUI extends BasicComboBoxUI {
 
-        PlaceholderTextField(String placeholder) {
-            this.placeholder = placeholder;
-            addFocusListener(new FocusAdapter() {
-                @Override
-                public void focusGained(FocusEvent e) {
-                    repaint();
-                }
-
-                @Override
-                public void focusLost(FocusEvent e) {
-                    repaint();
-                }
-            });
+        @Override
+        protected JButton createArrowButton() {
+            JButton btn = new JButton("▼");
+            btn.setBackground(BG_INPUT);
+            btn.setForeground(TEXT_SECONDARY);
+            btn.setBorder(new EmptyBorder(0, 8, 0, 8));
+            btn.setFocusPainted(false);
+            return btn;
         }
 
         @Override
-        protected void paintComponent(Graphics g) {
-            super.paintComponent(g);
-            if (getText().isEmpty() && !isFocusOwner() && placeholder != null) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g2.setColor(TEXT_PLACEHOLDER);
-                g2.setFont(getFont());
-                Insets ins = getInsets();
-                FontMetrics fm = g2.getFontMetrics();
-                int y = ins.top + ((getHeight() - ins.top - ins.bottom - fm.getHeight()) / 2) + fm.getAscent();
-                g2.drawString(placeholder, ins.left, y);
-                g2.dispose();
+        public void paint(Graphics g, JComponent c) {
+            g.setColor(BG_INPUT);
+            g.fillRect(0, 0, c.getWidth(), c.getHeight());
+            super.paint(g, c);
+        }
+
+        @Override
+        public void paintCurrentValue(Graphics g, Rectangle bounds, boolean hasFocus) {
+            g.setColor(BG_INPUT);
+            g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+
+            ListCellRenderer renderer = comboBox.getRenderer();
+            Component c = renderer.getListCellRendererComponent(
+                    listBox, comboBox.getSelectedItem(), -1, false, false);
+            c.setFont(comboBox.getFont());
+            if (c instanceof JComponent) {
+                ((JComponent) c).setOpaque(true);
             }
+            c.setBackground(BG_INPUT);
+            c.setForeground(comboBox.getSelectedItem() == null ? TEXT_PLACEHOLDER : TEXT_PRIMARY);
+            currentValuePane.paintComponent(g, c, comboBox, bounds.x, bounds.y, bounds.width, bounds.height, true);
         }
     }
 
     private static class DarkTabbedPaneUI extends BasicTabbedPaneUI {
+
         @Override
         protected void installDefaults() {
             super.installDefaults();
-            tabAreaInsets = new Insets(0, 48, 0, 0);
-            contentBorderInsets = new Insets(1, 0, 0, 0);
+            tabAreaInsets = new Insets(8, 36, 0, 36);
             tabInsets = new Insets(10, 18, 10, 18);
             selectedTabPadInsets = new Insets(0, 0, 0, 0);
-        }
-
-        @Override
-        protected void paintTabArea(Graphics g, int tabPlacement, int selectedIndex) {
-            g.setColor(BG_SURFACE);
-            g.fillRect(0, 0, tabPane.getWidth(), calculateTabAreaHeight(tabPlacement, runCount, maxTabHeight));
-            super.paintTabArea(g, tabPlacement, selectedIndex);
         }
 
         @Override
         protected void paintTabBackground(Graphics g, int tabPlacement, int tabIndex,
                 int x, int y, int w, int h, boolean isSelected) {
             Graphics2D g2 = (Graphics2D) g.create();
-            if (isSelected) {
-                g2.setColor(new Color(0x0E, 0xA5, 0xE9, 28));
-                g2.fillRect(x, y, w, h);
-                g2.setColor(ACCENT);
-                g2.fillRect(x, y + h - 3, w, 3);
-            } else {
-                g2.setColor(BG_SURFACE);
-                g2.fillRect(x, y, w, h);
-            }
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(isSelected ? BG_CARD : BG_SURFACE);
+            g2.fillRoundRect(x, y, w, h, 10, 10);
             g2.dispose();
+        }
+
+        @Override
+        protected void paintTabBorder(Graphics g, int tabPlacement, int tabIndex,
+                int x, int y, int w, int h, boolean isSelected) {
+            if (isSelected) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setColor(ACCENT);
+                g2.fillRect(x + 4, y + h - 3, w - 8, 3);
+                g2.dispose();
+            }
+        }
+
+        @Override
+        protected void paintContentBorder(Graphics g, int tabPlacement, int selectedIndex) {
+            // Sem borda padrão clara do Swing
         }
 
         @Override
         protected void paintText(Graphics g, int tabPlacement, Font font, FontMetrics metrics,
                 int tabIndex, String title, Rectangle textRect, boolean isSelected) {
             g.setFont(font);
-            g.setColor(isSelected ? ACCENT_LIGHT : TEXT_SECONDARY);
+            g.setColor(isSelected ? TEXT_PRIMARY : TEXT_SECONDARY);
             g.drawString(title, textRect.x, textRect.y + metrics.getAscent());
         }
-
-        @Override
-        protected void paintTabBorder(Graphics g, int tabPlacement, int tabIndex,
-                int x, int y, int w, int h, boolean isSelected) {
-            // Sem bordas padrão cinzentas
-        }
-
-        @Override
-        protected void paintFocusIndicator(Graphics g, int tabPlacement, Rectangle[] rects,
-                int tabIndex, Rectangle iconRect, Rectangle textRect, boolean isSelected) {
-            // Sem retângulo pontilhado de foco
-        }
-
-        @Override
-        protected void paintContentBorder(Graphics g, int tabPlacement, int selectedIndex) {
-            g.setColor(BORDER_COLOR);
-            int top = calculateTabAreaHeight(tabPlacement, runCount, maxTabHeight);
-            g.fillRect(0, top, tabPane.getWidth(), 1);
-        }
     }
-
-    public static void main(String[] args) {
-        try {
-            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
-            UIManager.put("ComboBox.background", BG_INPUT);
-            UIManager.put("ComboBox.foreground", TEXT_PRIMARY);
-            UIManager.put("ComboBox.disabledBackground", BG_INPUT);
-            UIManager.put("ComboBox.disabledForeground", TEXT_PLACEHOLDER);
-            UIManager.put("TextField.inactiveBackground", BG_INPUT);
-            UIManager.put("TextField.inactiveForeground", TEXT_PLACEHOLDER);
-        } catch (Exception ex) {
-            // Mantém o LAF padrão se não conseguir trocar
-        }
-
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                new TelaPrincipal().setVisible(true);
-            }
-        });
-    }
+    
+    
 }
