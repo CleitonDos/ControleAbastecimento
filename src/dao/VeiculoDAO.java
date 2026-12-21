@@ -22,39 +22,32 @@ public class VeiculoDAO {
      * @throws SQLException se ocorrer erro ao executar o DDL
      */
     public void inicializarTabelas() throws SQLException {
-        String sqlVeiculo = """
-            CREATE TABLE IF NOT EXISTS Veiculo (
-                placaDoCarro TEXT PRIMARY KEY,
-                modeloDoCarro TEXT NOT NULL,
-                anoDoCarro INTEGER NOT NULL
-            );
-            """;
+       String sqlVeiculo = "CREATE TABLE IF NOT EXISTS veiculos ("
+        + "placa VARCHAR(20) PRIMARY KEY, "
+        + "modelo VARCHAR(100) NOT NULL, "
+        + "ano INT NOT NULL"
+        + ")";
 
-        String sqlPosto = """
-            CREATE TABLE IF NOT EXISTS Posto (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                veiculo_placaDoCarro TEXT,
-                nome TEXT NOT NULL,
-                localizacao TEXT,
-                FOREIGN KEY (veiculo_placaDoCarro) REFERENCES Veiculo(placaDoCarro)
-            );
-            """;
+        String sqlPosto = "CREATE TABLE IF NOT EXISTS postos ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+        + "veiculo_placa VARCHAR(20), "
+        + "nome VARCHAR(100) NOT NULL, "
+        + "localizacao VARCHAR(150)"
+        + ")";
 
-        String sqlAbastecimento = """
-            CREATE TABLE IF NOT EXISTS Abastecimento (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                veiculo_placaDoCarro TEXT NOT NULL,
-                posto_id INTEGER,
-                dataDeAbastecimento TEXT NOT NULL,
-                tipoCombustivel TEXT NOT NULL,
-                precoPago REAL NOT NULL,
-                quantidadeDeLitros REAL NOT NULL,
-                distanciaPercorrida REAL NOT NULL,
-                mediaPorLitro REAL NOT NULL,
-                FOREIGN KEY (veiculo_placaDoCarro) REFERENCES Veiculo(placaDoCarro),
-                FOREIGN KEY (posto_id) REFERENCES Posto(id)
-            );
-            """;
+        String sqlAbastecimento = "CREATE TABLE IF NOT EXISTS abastecimentos ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+        + "veiculo_placa VARCHAR(20) NOT NULL, "
+        + "posto_id INTEGER, "
+        + "data_abastecimento DATE NOT NULL, "
+        + "tipo_combustivel VARCHAR(30) NOT NULL, "
+        + "preco_pago DOUBLE NOT NULL, "
+        + "quantidade_litros DOUBLE NOT NULL, "
+        + "distancia_percorrida DOUBLE NOT NULL, "
+        + "media_por_litro DOUBLE NOT NULL, "
+        + "FOREIGN KEY (veiculo_placa) REFERENCES veiculos(placa), "
+        + "FOREIGN KEY (posto_id) REFERENCES postos(id)"
+        + ")";
 
         try (Connection conn = ConexaoSQLite.getConnection();
              Statement stmt = conn.createStatement()) {

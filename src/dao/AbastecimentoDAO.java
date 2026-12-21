@@ -43,13 +43,9 @@ public class AbastecimentoDAO {
         double media = calcularMedia(ab.getDistanciaPercorrida(), ab.getQuantidadeDeLitros());
         ab.setMediaPorLitro(media);
 
-        String sql = """
-            INSERT INTO Abastecimento (
-                veiculo_placaDoCarro, posto_id, dataDeAbastecimento,
-                tipoCombustivel, precoPago, quantidadeDeLitros,
-                distanciaPercorrida, mediaPorLitro
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """;
+        String sql = "SELECT ... "
+        + "FROM abastecimentos a "
+        + "JOIN veiculos v ON ...";
 
         try (Connection conn = ConexaoSQLite.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -76,17 +72,8 @@ public class AbastecimentoDAO {
      * @throws SQLException se ocorrer erro na consulta
      */
     public List<Object[]> listarRelatorio() throws SQLException {
-        String sql = """
-            SELECT v.placaDoCarro, v.modeloDoCarro, v.anoDoCarro,
-                   COALESCE(p.nome, '-') AS posto,
-                   a.dataDeAbastecimento, a.tipoCombustivel,
-                   a.precoPago, a.quantidadeDeLitros,
-                   a.distanciaPercorrida, a.mediaPorLitro
-            FROM Abastecimento a
-            JOIN Veiculo v ON v.placaDoCarro = a.veiculo_placaDoCarro
-            LEFT JOIN Posto p ON p.id = a.posto_id
-            ORDER BY a.dataDeAbastecimento DESC, a.id DESC
-            """;
+        String sql = "SELECT ... "
+        + "FROM ... ";
 
         List<Object[]> linhas = new ArrayList<>();
         try (Connection conn = ConexaoSQLite.getConnection();
