@@ -22,32 +22,32 @@ public class VeiculoDAO {
      * @throws SQLException se ocorrer erro ao executar o DDL
      */
     public void inicializarTabelas() throws SQLException {
-       String sqlVeiculo = "CREATE TABLE IF NOT EXISTS veiculos ("
-        + "placa VARCHAR(20) PRIMARY KEY, "
-        + "modelo VARCHAR(100) NOT NULL, "
-        + "ano INT NOT NULL"
-        + ")";
+        String sqlVeiculo = "CREATE TABLE IF NOT EXISTS veiculos ("
+                + "placa VARCHAR(20) PRIMARY KEY, "
+                + "modelo VARCHAR(100) NOT NULL, "
+                + "ano INT NOT NULL"
+                + ")";
 
         String sqlPosto = "CREATE TABLE IF NOT EXISTS postos ("
-        + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-        + "veiculo_placa VARCHAR(20), "
-        + "nome VARCHAR(100) NOT NULL, "
-        + "localizacao VARCHAR(150)"
-        + ")";
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "veiculo_placa VARCHAR(20), "
+                + "nome VARCHAR(100) NOT NULL, "
+                + "localizacao VARCHAR(150)"
+                + ")";
 
         String sqlAbastecimento = "CREATE TABLE IF NOT EXISTS abastecimentos ("
-        + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-        + "veiculo_placa VARCHAR(20) NOT NULL, "
-        + "posto_id INTEGER, "
-        + "data_abastecimento DATE NOT NULL, "
-        + "tipo_combustivel VARCHAR(30) NOT NULL, "
-        + "preco_pago DOUBLE NOT NULL, "
-        + "quantidade_litros DOUBLE NOT NULL, "
-        + "distancia_percorrida DOUBLE NOT NULL, "
-        + "media_por_litro DOUBLE NOT NULL, "
-        + "FOREIGN KEY (veiculo_placa) REFERENCES veiculos(placa), "
-        + "FOREIGN KEY (posto_id) REFERENCES postos(id)"
-        + ")";
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "veiculo_placa VARCHAR(20) NOT NULL, "
+                + "posto_id INTEGER, "
+                + "data_abastecimento DATE NOT NULL, "
+                + "tipo_combustivel VARCHAR(30) NOT NULL, "
+                + "preco_pago DOUBLE NOT NULL, "
+                + "quantidade_litros DOUBLE NOT NULL, "
+                + "distancia_percorrida DOUBLE NOT NULL, "
+                + "media_por_litro DOUBLE NOT NULL, "
+                + "FOREIGN KEY (veiculo_placa) REFERENCES veiculos(placa), "
+                + "FOREIGN KEY (posto_id) REFERENCES postos(id)"
+                + ")";
 
         try (Connection conn = ConexaoSQLite.getConnection();
              Statement stmt = conn.createStatement()) {
@@ -64,7 +64,7 @@ public class VeiculoDAO {
      * @throws SQLException se houver falha na persistência
      */
     public void inserir(Veiculo veiculo) throws SQLException {
-        String sql = "INSERT INTO Veiculo (placaDoCarro, modeloDoCarro, anoDoCarro) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO veiculos (placa, modelo, ano) VALUES (?, ?, ?)";
         try (Connection conn = ConexaoSQLite.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, veiculo.getPlacaDoCarro().trim().toUpperCase());
@@ -81,16 +81,16 @@ public class VeiculoDAO {
      * @throws SQLException se ocorrer erro na consulta
      */
     public List<Veiculo> listarTodos() throws SQLException {
-        String sql = "SELECT placaDoCarro, modeloDoCarro, anoDoCarro FROM Veiculo ORDER BY placaDoCarro";
+        String sql = "SELECT placa, modelo, ano FROM veiculos ORDER BY placa";
         List<Veiculo> lista = new ArrayList<>();
         try (Connection conn = ConexaoSQLite.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
                 lista.add(new Veiculo(
-                    rs.getString("placaDoCarro"),
-                    rs.getString("modeloDoCarro"),
-                    rs.getInt("anoDoCarro")
+                    rs.getString("placa"),
+                    rs.getString("modelo"),
+                    rs.getInt("ano")
                 ));
             }
         }

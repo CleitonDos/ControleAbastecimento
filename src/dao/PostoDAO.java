@@ -22,13 +22,14 @@ public class PostoDAO {
      * @throws SQLException se ocorrer erro na inserção
      */
     public void inserir(Posto posto) throws SQLException {
-        String sql = "INSERT INTO Posto (veiculo_placaDoCarro, nome, localizacao) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO postos (veiculo_placa, nome, localizacao) VALUES (?, ?, ?)";
         try (Connection conn = ConexaoSQLite.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            if (posto.getVeiculoPlacaDoCarro() == null || posto.getVeiculoPlacaDoCarro().isBlank()) {
+            String placa = posto.getVeiculoPlacaDoCarro();
+            if (placa == null || placa.trim().isEmpty()) {
                 stmt.setNull(1, Types.VARCHAR);
             } else {
-                stmt.setString(1, posto.getVeiculoPlacaDoCarro().trim().toUpperCase());
+                stmt.setString(1, placa.trim().toUpperCase());
             }
             stmt.setString(2, posto.getNome().trim());
             stmt.setString(3, posto.getLocalizacao());
@@ -43,7 +44,7 @@ public class PostoDAO {
      * @throws SQLException se ocorrer erro na consulta
      */
     public List<Posto> listarTodos() throws SQLException {
-        String sql = "SELECT id, veiculo_placaDoCarro, nome, localizacao FROM Posto ORDER BY nome";
+        String sql = "SELECT id, veiculo_placa, nome, localizacao FROM postos ORDER BY nome";
         List<Posto> lista = new ArrayList<>();
         try (Connection conn = ConexaoSQLite.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
@@ -51,7 +52,7 @@ public class PostoDAO {
             while (rs.next()) {
                 Posto p = new Posto();
                 p.setId(rs.getInt("id"));
-                p.setVeiculoPlacaDoCarro(rs.getString("veiculo_placaDoCarro"));
+                p.setVeiculoPlacaDoCarro(rs.getString("veiculo_placa"));
                 p.setNome(rs.getString("nome"));
                 p.setLocalizacao(rs.getString("localizacao"));
                 lista.add(p);
