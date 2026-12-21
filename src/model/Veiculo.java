@@ -14,8 +14,22 @@ public class Veiculo {
     /** Ano de fabricação do veículo. */
     private int anoDoCarro;
 
+    /** Quilometragem atual do veículo para encadear o KM inicial dos abastecimentos. */
+    private double kmAtual;
+
     /** Construtor padrão. */
     public Veiculo() {
+    }
+
+    /**
+     * Construtor do veículo sem quilometragem inicial (assume 0).
+     *
+     * @param placaDoCarro placa do veículo
+     * @param modeloDoCarro modelo do veículo
+     * @param anoDoCarro ano de fabricação
+     */
+    public Veiculo(String placaDoCarro, String modeloDoCarro, int anoDoCarro) {
+        this(placaDoCarro, modeloDoCarro, anoDoCarro, 0.0);
     }
 
     /**
@@ -24,11 +38,13 @@ public class Veiculo {
      * @param placaDoCarro placa do veículo
      * @param modeloDoCarro modelo do veículo
      * @param anoDoCarro ano de fabricação
+     * @param kmAtual quilometragem atual do veículo
      */
-    public Veiculo(String placaDoCarro, String modeloDoCarro, int anoDoCarro) {
+    public Veiculo(String placaDoCarro, String modeloDoCarro, int anoDoCarro, double kmAtual) {
         this.placaDoCarro = placaDoCarro;
         this.modeloDoCarro = modeloDoCarro;
         this.anoDoCarro = anoDoCarro;
+        this.kmAtual = kmAtual;
     }
 
     public String getPlacaDoCarro() {
@@ -53,6 +69,14 @@ public class Veiculo {
 
     public void setAnoDoCarro(int anoDoCarro) {
         this.anoDoCarro = anoDoCarro;
+    }
+
+    public double getKmAtual() {
+        return kmAtual;
+    }
+
+    public void setKmAtual(double kmAtual) {
+        this.kmAtual = kmAtual;
     }
 
     /**

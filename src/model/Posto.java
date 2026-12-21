@@ -75,7 +75,7 @@ public class Posto {
      */
     @Override
     public String toString() {
-        if (localizacao == null || localizacao.isBlank()) {
+        if (localizacao == null || localizacao.trim().isEmpty()) {
             return nome;
         }
         return nome + " (" + localizacao + ")";

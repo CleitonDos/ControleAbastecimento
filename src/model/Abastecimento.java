@@ -3,40 +3,25 @@ package model;
 import java.util.Date;
 
 /**
- * Representa um registro de abastecimento realizado por um veículo em um posto.
+ * Representa um registro de abastecimento compatível com Java 8,
+ * DAO e tela principal.
  */
 public class Abastecimento {
 
-    /** Identificador único do abastecimento. */
     private int id;
-
-    /** Placa do veículo abastecido. */
     private String veiculoPlacaDoCarro;
-
-    /** Identificador do posto utilizado (pode ser nulo se não informado). */
     private Integer postoId;
-
-    /** Data em que o abastecimento ocorreu. */
     private Date dataDeAbastecimento;
-
-    /** Tipo de combustível utilizado (ex.: Gasolina, Etanol, Diesel). */
     private String tipoCombustivel;
-
-    /** Valor total pago no abastecimento. */
+    private double kmInicial;
+    private double kmFinal;
+    private double precoLitro;
     private double precoPago;
-
-    /** Quantidade de combustível abastecida em litros. */
     private double quantidadeDeLitros;
-
-    /** Distância percorrida associada ao registro. */
     private double distanciaPercorrida;
-
-    /** Média calculada de distância por litro. */
     private double mediaPorLitro;
-
-    /** Construtor padrão. */
-    public Abastecimento() {
-    }
+    private double custoPorKm;
+    private int diasDesdeUltimo;
 
     public int getId() {
         return id;
@@ -78,6 +63,30 @@ public class Abastecimento {
         this.tipoCombustivel = tipoCombustivel;
     }
 
+    public double getKmInicial() {
+        return kmInicial;
+    }
+
+    public void setKmInicial(double kmInicial) {
+        this.kmInicial = kmInicial;
+    }
+
+    public double getKmFinal() {
+        return kmFinal;
+    }
+
+    public void setKmFinal(double kmFinal) {
+        this.kmFinal = kmFinal;
+    }
+
+    public double getPrecoLitro() {
+        return precoLitro;
+    }
+
+    public void setPrecoLitro(double precoLitro) {
+        this.precoLitro = precoLitro;
+    }
+
     public double getPrecoPago() {
         return precoPago;
     }
@@ -108,5 +117,21 @@ public class Abastecimento {
 
     public void setMediaPorLitro(double mediaPorLitro) {
         this.mediaPorLitro = mediaPorLitro;
+    }
+
+    public double getCustoPorKm() {
+        return custoPorKm;
+    }
+
+    public void setCustoPorKm(double custoPorKm) {
+        this.custoPorKm = custoPorKm;
+    }
+
+    public int getDiasDesdeUltimo() {
+        return diasDesdeUltimo;
+    }
+
+    public void setDiasDesdeUltimo(int diasDesdeUltimo) {
+        this.diasDesdeUltimo = diasDesdeUltimo;
     }
 }
