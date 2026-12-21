@@ -21,11 +21,18 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.event.ActionListener;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
@@ -43,6 +50,7 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListCellRenderer;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.border.AbstractBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
@@ -116,6 +124,20 @@ public class TelaPrincipal extends JFrame {
     private JLabel lblDetalheCalculo;
 
     // Aba Listagem
+    private JComboBox<String> cmbFiltroAno;
+    private JComboBox<String> cmbFiltroMes;
+    private JComboBox<String> cmbFiltroCombustivel;
+    private JLabel lblTempoAcumulado;
+    private JLabel lblMediaLitros;
+    private JLabel lblMediaCustos;
+    private JLabel lblMediaCustoLitro;
+    private JLabel lblMediaKmLt;
+    private JLabel lblMediaCustoKm;
+    private JLabel lblGeralKmTotal;
+    private JLabel lblGeralLitrosTotal;
+    private JLabel lblGeralCustoTotal;
+    private List<Object[]> cacheRelatorio = new ArrayList<Object[]>();
+    private boolean atualizandoFiltros = false;
     private DefaultTableModel modeloTabelaRelatorio;
 
     public static void main(String[] args) {
@@ -274,53 +296,51 @@ public class TelaPrincipal extends JFrame {
     }
 
     private void estilizarDateChooser(final JDateChooser chooser) {
-    chooser.setBackground(BG_INPUT);
-    chooser.setForeground(TEXT_PRIMARY);
-    chooser.setOpaque(true);
-    chooser.setBorder(new RoundedBorder(BORDER_COLOR, 10));
+        chooser.setBackground(BG_INPUT);
+        chooser.setForeground(TEXT_PRIMARY);
+        chooser.setOpaque(true);
+        chooser.setBorder(new RoundedBorder(BORDER_COLOR, 10));
 
-    Component comp = chooser.getDateEditor().getUiComponent();
-    if (comp instanceof JTextField) {
-        final JTextField txtData = (JTextField) comp;
-        txtData.setBackground(BG_INPUT);
-        txtData.setForeground(TEXT_PRIMARY);
-        txtData.setDisabledTextColor(TEXT_PRIMARY);
-        txtData.setCaretColor(ACCENT_LIGHT);
-        txtData.setFont(FONT_BASE);
-        txtData.setOpaque(true);
-        txtData.setBorder(new EmptyBorder(6, 12, 6, 6));
+        Component comp = chooser.getDateEditor().getUiComponent();
+        if (comp instanceof JTextField) {
+            final JTextField txtData = (JTextField) comp;
+            txtData.setBackground(BG_INPUT);
+            txtData.setForeground(TEXT_PRIMARY);
+            txtData.setDisabledTextColor(TEXT_PRIMARY);
+            txtData.setCaretColor(ACCENT_LIGHT);
+            txtData.setFont(FONT_BASE);
+            txtData.setOpaque(true);
+            txtData.setBorder(new EmptyBorder(6, 12, 6, 6));
 
-        FocusAdapter forcarCor = new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent e) {
+            FocusAdapter forcarCor = new FocusAdapter() {
+                @Override
+                public void focusGained(FocusEvent e) {
+                    txtData.setBackground(BG_INPUT);
+                    txtData.setForeground(TEXT_PRIMARY);
+                }
+
+                @Override
+                public void focusLost(FocusEvent e) {
+                    txtData.setBackground(BG_INPUT);
+                    txtData.setForeground(TEXT_PRIMARY);
+                }
+            };
+            txtData.addFocusListener(forcarCor);
+
+            chooser.addPropertyChangeListener("date", evt -> SwingUtilities.invokeLater(() -> {
                 txtData.setBackground(BG_INPUT);
                 txtData.setForeground(TEXT_PRIMARY);
-            }
+            }));
+        }
 
-            @Override
-            public void focusLost(FocusEvent e) {
-                txtData.setBackground(BG_INPUT);
-                txtData.setForeground(TEXT_PRIMARY);
-            }
-        };
-        txtData.addFocusListener(forcarCor);
-
-        chooser.addPropertyChangeListener("date", evt -> {
-            javax.swing.SwingUtilities.invokeLater(() -> {
-                txtData.setBackground(BG_INPUT);
-                txtData.setForeground(TEXT_PRIMARY);
-            });
-        });
-    }
-
-    JButton btnCalendario = chooser.getCalendarButton();
-    if (btnCalendario != null) {
-        btnCalendario.setBackground(BG_HEADER_TBL);
-        btnCalendario.setForeground(TEXT_SECONDARY);
-        btnCalendario.setBorder(new EmptyBorder(0, 8, 0, 8));
-        btnCalendario.setFocusPainted(false);
-        btnCalendario.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    }
+        JButton btnCalendario = chooser.getCalendarButton();
+        if (btnCalendario != null) {
+            btnCalendario.setBackground(BG_HEADER_TBL);
+            btnCalendario.setForeground(TEXT_SECONDARY);
+            btnCalendario.setBorder(new EmptyBorder(0, 8, 0, 8));
+            btnCalendario.setFocusPainted(false);
+            btnCalendario.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        }
     }
 
     private JButton criarBotao(String texto, Color fundo, Color textoCor, boolean outline) {
@@ -433,7 +453,7 @@ public class TelaPrincipal extends JFrame {
             }
         };
 
-        int[] largurasPlanilha = {105, 145, 105, 95, 95, 105, 95, 115, 110, 105, 105, 80};
+        int[] largurasPlanilha = {105, 145, 105, 95, 95, 105, 95, 115, 110, 105, 105};
         for (int i = 0; i < tabela.getColumnCount(); i++) {
             tabela.getColumnModel().getColumn(i).setCellRenderer(cellRenderer);
             if (destacarRelatorio && i < largurasPlanilha.length) {
@@ -690,34 +710,89 @@ public class TelaPrincipal extends JFrame {
     }
 
     private JPanel criarAbaListagem() {
-        JPanel painel = new JPanel(new BorderLayout(0, 16));
+        JPanel painel = new JPanel(new BorderLayout(0, 14));
         painel.setBackground(BG_MAIN);
 
-        JPanel topo = new JPanel(new BorderLayout());
+        // Barra de filtros (sem botão Atualizar)
+        JPanel painelFiltros = criarCard();
+        painelFiltros.setLayout(new BorderLayout(16, 0));
+
+        JPanel combos = new JPanel(new GridLayout(1, 6, 10, 0));
+        combos.setOpaque(false);
+
+        cmbFiltroAno = criarCombo();
+        cmbFiltroMes = criarCombo();
+        cmbFiltroCombustivel = criarCombo();
+        cmbFiltroCombustivel.setModel(new DefaultComboBoxModel<String>(
+                new String[]{"TODOS", "Gasolina", "Etanol", "Diesel", "GNV"}));
+
+        ActionListener filtroListener = e -> {
+            if (!atualizandoFiltros) {
+                aplicarFiltrosEResumo();
+            }
+        };
+        cmbFiltroAno.addActionListener(filtroListener);
+        cmbFiltroMes.addActionListener(filtroListener);
+        cmbFiltroCombustivel.addActionListener(filtroListener);
+
+        combos.add(criarLabelCampo("Ano"));
+        combos.add(cmbFiltroAno);
+        combos.add(criarLabelCampo("Mês"));
+        combos.add(cmbFiltroMes);
+        combos.add(criarLabelCampo("Combustível"));
+        combos.add(cmbFiltroCombustivel);
+
+        lblTempoAcumulado = new JLabel("Registros: 0 | Dias: 0", SwingConstants.RIGHT);
+        lblTempoAcumulado.setFont(new Font("SansSerif", Font.BOLD, 14));
+        lblTempoAcumulado.setForeground(TEXT_PRIMARY);
+
+        painelFiltros.add(combos, BorderLayout.CENTER);
+        painelFiltros.add(lblTempoAcumulado, BorderLayout.EAST);
+
+        // Cartões MEDIA e GERAL
+        JPanel resumoGrid = new JPanel(new GridLayout(1, 2, 14, 0));
+        resumoGrid.setOpaque(false);
+
+        JPanel cardMedia = criarCard();
+        cardMedia.setLayout(new GridLayout(6, 2, 8, 4));
+        cardMedia.add(criarTituloCard("MEDIA"));
+        cardMedia.add(new JLabel(""));
+        lblMediaLitros = criarValorResumo("0,000");
+        lblMediaCustos = criarValorResumo("R$ 0,00");
+        lblMediaCustoLitro = criarValorResumo("R$ 0,00");
+        lblMediaKmLt = criarValorResumo("0,000");
+        lblMediaCustoKm = criarValorResumo("R$ 0,00");
+        addLinhaResumo(cardMedia, "LITROS", lblMediaLitros);
+        addLinhaResumo(cardMedia, "CUSTOS", lblMediaCustos);
+        addLinhaResumo(cardMedia, "CUSTO/LITROS", lblMediaCustoLitro);
+        addLinhaResumo(cardMedia, "KM/LT", lblMediaKmLt);
+        addLinhaResumo(cardMedia, "CUSTO/KM", lblMediaCustoKm);
+
+        JPanel cardGeral = criarCard();
+        cardGeral.setLayout(new GridLayout(4, 2, 8, 6));
+        cardGeral.add(criarTituloCard("GERAL"));
+        cardGeral.add(new JLabel(""));
+        lblGeralKmTotal = criarValorResumo("0");
+        lblGeralLitrosTotal = criarValorResumo("0,000");
+        lblGeralCustoTotal = criarValorResumo("R$ 0,00");
+        addLinhaResumo(cardGeral, "KM TOTAL", lblGeralKmTotal);
+        addLinhaResumo(cardGeral, "TOTAL DE LITRO COMBUSTIVEL", lblGeralLitrosTotal);
+        addLinhaResumo(cardGeral, "CUSTO TOTAL COMBUSTIVEL", lblGeralCustoTotal);
+
+        resumoGrid.add(cardMedia);
+        resumoGrid.add(cardGeral);
+
+        JPanel topo = new JPanel(new BorderLayout(0, 12));
         topo.setOpaque(false);
+        topo.add(painelFiltros, BorderLayout.NORTH);
+        topo.add(resumoGrid, BorderLayout.CENTER);
 
-        JPanel textos = new JPanel(new GridLayout(2, 1, 0, 2));
-        textos.setOpaque(false);
-        JLabel h2 = new JLabel("Histórico Completo de Abastecimentos");
-        h2.setFont(new Font("SansSerif", Font.BOLD, 16));
-        h2.setForeground(TEXT_PRIMARY);
-        JLabel sub = new JLabel("Visualize todos os registros consolidados no formato da planilha");
-        sub.setFont(FONT_BASE);
-        sub.setForeground(TEXT_SECONDARY);
-        textos.add(h2);
-        textos.add(sub);
-
-        JButton btnAtualizar = criarBotao("↻ Atualizar Listagem", ACCENT, Color.WHITE, false);
-        btnAtualizar.addActionListener(e -> carregarRelatorio());
-
-        topo.add(textos, BorderLayout.WEST);
-        topo.add(btnAtualizar, BorderLayout.EAST);
-
+        // Tabela de 11 colunas
         modeloTabelaRelatorio = new DefaultTableModel(
                 new Object[]{
-                    "DATA", "POSTO", "COMBUSTÍVEL", "KM INICIAL", "KM FINAL",
+                    "DATA", "POSTO", "COMBUSTIVEL", "KM INICIAL", "KM FINAL",
                     "KM RODADOS", "LITRO", "CUSTO TOTAL", "CUSTO/LITRO",
-                    "KM/LITRO", "CUSTO/KM", "DIAS"
+                    "KM/LITRO", "CUSTO/KM"
                 }, 0
         ) {
             @Override
@@ -730,6 +805,169 @@ public class TelaPrincipal extends JFrame {
         painel.add(topo, BorderLayout.NORTH);
         painel.add(envolverTabela(tabela), BorderLayout.CENTER);
         return painel;
+    }
+    
+
+    private JLabel criarValorResumo(String texto) {
+        JLabel lbl = new JLabel(texto, SwingConstants.RIGHT);
+        lbl.setFont(new Font("SansSerif", Font.BOLD, 14));
+        lbl.setForeground(ACCENT_LIGHT);
+        return lbl;
+    }
+
+    private void addLinhaResumo(JPanel card, String titulo, JLabel valor) {
+        card.add(criarLabelCampo(titulo));
+        card.add(valor);
+    }
+
+    private void carregarRelatorio() {
+        try {
+            cacheRelatorio = abastecimentoDAO.listarRelatorio();
+            atualizarOpcoesFiltro();
+            aplicarFiltrosEResumo();
+        } catch (SQLException ex) {
+            mostrarErro("Erro ao carregar listagem: " + ex.getMessage());
+        }
+    }
+
+    private void atualizarOpcoesFiltro() {
+        atualizandoFiltros = true;
+        try {
+            Set<String> anos = new TreeSet<String>(Collections.reverseOrder());
+            Set<String> meses = new LinkedHashSet<String>();
+            for (Object[] linha : cacheRelatorio) {
+                String dataBr = linha[0] != null ? linha[0].toString() : "";
+                if (dataBr.length() >= 10) {
+                    String[] partes = dataBr.split("/");
+                    if (partes.length == 3) {
+                        anos.add(partes[2]);
+                        String[] mesAno = abastecimentoDAO.extrairMesAno(partes[2] + "-" + partes[1] + "-" + partes[0]);
+                        if (mesAno[0] != null && !mesAno[0].isEmpty()) {
+                            meses.add(mesAno[0]);
+                        }
+                    }
+                }
+            }
+
+            String anoAtual = (String) cmbFiltroAno.getSelectedItem();
+            DefaultComboBoxModel<String> modelAno = new DefaultComboBoxModel<String>();
+            modelAno.addElement("TODOS");
+            for (String a : anos) {
+                modelAno.addElement(a);
+            }
+            cmbFiltroAno.setModel(modelAno);
+            if (anoAtual != null && anos.contains(anoAtual)) {
+                cmbFiltroAno.setSelectedItem(anoAtual);
+            }
+
+            String mesAtual = (String) cmbFiltroMes.getSelectedItem();
+            DefaultComboBoxModel<String> modelMes = new DefaultComboBoxModel<String>();
+            modelMes.addElement("TODOS");
+            for (String m : meses) {
+                modelMes.addElement(m);
+            }
+            cmbFiltroMes.setModel(modelMes);
+            if (mesAtual != null && meses.contains(mesAtual)) {
+                cmbFiltroMes.setSelectedItem(mesAtual);
+            }
+        } finally {
+            atualizandoFiltros = false;
+        }
+    }
+
+    private void aplicarFiltrosEResumo() {
+        if (modeloTabelaRelatorio == null) {
+            return;
+        }
+        String anoSel = cmbFiltroAno != null ? (String) cmbFiltroAno.getSelectedItem() : "TODOS";
+        String mesSel = cmbFiltroMes != null ? (String) cmbFiltroMes.getSelectedItem() : "TODOS";
+        String combSel = cmbFiltroCombustivel != null ? (String) cmbFiltroCombustivel.getSelectedItem() : "TODOS";
+
+        modeloTabelaRelatorio.setRowCount(0);
+
+        double somaKm = 0.0;
+        double somaLitros = 0.0;
+        double somaCusto = 0.0;
+        int countLinhas = 0;
+        int somaDias = 0;
+
+        for (Object[] linha : cacheRelatorio) {
+            String dataBr = linha[0] != null ? linha[0].toString() : "";
+            String posto = linha[1] != null ? linha[1].toString() : "";
+            String comb = linha[2] != null ? linha[2].toString() : "";
+
+            String anoLinha = "";
+            String mesLinha = "";
+            if (dataBr.length() >= 10) {
+                String[] partes = dataBr.split("/");
+                if (partes.length == 3) {
+                    anoLinha = partes[2];
+                    String[] mesAno = abastecimentoDAO.extrairMesAno(partes[2] + "-" + partes[1] + "-" + partes[0]);
+                    mesLinha = mesAno[0];
+                }
+            }
+
+            if (anoSel != null && !"TODOS".equals(anoSel) && !anoSel.equals(anoLinha)) {
+                continue;
+            }
+            if (mesSel != null && !"TODOS".equals(mesSel) && !mesSel.equalsIgnoreCase(mesLinha)) {
+                continue;
+            }
+            if (combSel != null && !"TODOS".equals(combSel) && !combSel.equalsIgnoreCase(comb)) {
+                continue;
+            }
+
+            double kmRod = parseDecimalSeguro(linha[5]);
+            double litros = parseDecimalSeguro(linha[6]);
+            double custo = parseDecimalSeguro(linha[7]);
+            int dias = linha.length > 11 && linha[11] instanceof Number ? ((Number) linha[11]).intValue() : 0;
+
+            somaKm += kmRod;
+            somaLitros += litros;
+            somaCusto += custo;
+            somaDias += dias;
+            countLinhas++;
+
+            modeloTabelaRelatorio.addRow(new Object[]{
+                dataBr, posto, comb, linha[3], linha[4], linha[5],
+                linha[6], linha[7], linha[8], linha[9], linha[10]
+            });
+        }
+
+        double mediaLitros = countLinhas > 0 ? somaLitros / countLinhas : 0.0;
+        double mediaCustos = countLinhas > 0 ? somaCusto / countLinhas : 0.0;
+        double custoPorLitro = somaLitros > 0 ? somaCusto / somaLitros : 0.0;
+        double kmPorLitro = somaLitros > 0 ? somaKm / somaLitros : 0.0;
+        double custoPorKm = somaKm > 0 ? somaCusto / somaKm : 0.0;
+
+        lblMediaLitros.setText(String.format("%.3f", mediaLitros));
+        lblMediaCustos.setText(String.format("R$ %.2f", mediaCustos));
+        lblMediaCustoLitro.setText(String.format("R$ %.2f", custoPorLitro));
+        lblMediaKmLt.setText(String.format("%.3f", kmPorLitro));
+        lblMediaCustoKm.setText(String.format("R$ %.2f", custoPorKm));
+
+        lblGeralKmTotal.setText(String.format(Locale.US, "%.0f", somaKm));
+        lblGeralLitrosTotal.setText(String.format("%.3f", somaLitros));
+        lblGeralCustoTotal.setText(String.format("R$ %.2f", somaCusto));
+
+        if (lblTempoAcumulado != null) {
+            lblTempoAcumulado.setText("Registros: " + countLinhas + " | Dias: " + somaDias);
+        }
+    }
+
+    private double parseDecimalSeguro(Object val) {
+        if (val == null) {
+            return 0.0;
+        }
+        String s = val.toString().replace("R$", "").replace(" ", "").replace(",", ".").trim();
+        if (s.isEmpty()) {
+            return 0.0;
+        }
+        try {
+            return Double.parseDouble(s);
+        } catch (NumberFormatException e) {
+            return 0.0;
+        }
     }
 
     private void inicializarBancoECarregar() {
@@ -813,6 +1051,7 @@ public class TelaPrincipal extends JFrame {
             txtKmInicial.setText(selecionado.getKmAtual() > 0
                     ? String.format("%.0f", selecionado.getKmAtual()) : "");
         }
+        atualizarPreviewMedia();
     }
 
     private Double parseDecimalOpcional(String texto) {
@@ -827,94 +1066,90 @@ public class TelaPrincipal extends JFrame {
     }
 
     private void atualizarPreviewMedia() {
-    try {
-        Double precoLitro = parseDecimalOpcional(txtPrecoLitro.getText());
-        Double valorTotal = parseDecimalOpcional(txtValorAbastecido.getText());
-        Double kmIni = parseDecimalOpcional(txtKmInicial.getText());
-        Double kmFim = parseDecimalOpcional(txtKmFinal.getText());
+        try {
+            Double precoLitro = parseDecimalOpcional(txtPrecoLitro.getText());
+            Double valorTotal = parseDecimalOpcional(txtValorAbastecido.getText());
+            Double kmIni = parseDecimalOpcional(txtKmInicial.getText());
+            Double kmFim = parseDecimalOpcional(txtKmFinal.getText());
 
-        double litrosDigitados = 0.0;
-        if (precoLitro != null && valorTotal != null && precoLitro > 0 && valorTotal > 0) {
-            litrosDigitados = abastecimentoDAO.calcularLitrosPorValor(valorTotal, precoLitro);
-            txtLitrosCalculados.setText(String.format("%.3f", litrosDigitados));
-        } else {
-            txtLitrosCalculados.setText("0,000");
-        }
+            double litrosDigitados = 0.0;
+            if (precoLitro != null && valorTotal != null && precoLitro > 0 && valorTotal > 0) {
+                litrosDigitados = abastecimentoDAO.calcularLitrosPorValor(valorTotal, precoLitro);
+                txtLitrosCalculados.setText(String.format("%.3f", litrosDigitados));
+            } else {
+                txtLitrosCalculados.setText("0,000");
+            }
 
-        // 1. Se o KM Final foi informado no formulário atual, calcula direto do trecho atual
-        if (kmIni != null && kmFim != null && kmFim > 0 && kmFim >= kmIni && litrosDigitados > 0) {
-            double kmRodados = kmFim - kmIni;
-            double media = abastecimentoDAO.calcularMedia(kmRodados, litrosDigitados);
-            double custoKm = (valorTotal != null)
-                    ? abastecimentoDAO.calcularCustoPorKm(valorTotal, kmRodados)
-                    : 0.0;
+            if (kmIni != null && kmFim != null && kmFim > 0 && kmFim >= kmIni && litrosDigitados > 0) {
+                double kmRodados = kmFim - kmIni;
+                double media = abastecimentoDAO.calcularMedia(kmRodados, litrosDigitados);
+                double custoKm = (valorTotal != null)
+                        ? abastecimentoDAO.calcularCustoPorKm(valorTotal, kmRodados)
+                        : 0.0;
 
-            lblMediaCalculada.setText(String.format("%.3f km/L", media));
-            lblDetalheCalculo.setText(String.format(
-                    "KM Rodados: %.0f | Custo/KM: R$ %.2f", kmRodados, custoKm
-            ));
-            return;
-        }
-
-        // 2. Caso contrário, busca o último abastecimento aberto no banco e calcula o fechamento dele
-        Veiculo veiculo = (Veiculo) cmbVeiculoAbast.getSelectedItem();
-        if (veiculo != null && kmIni != null && kmIni > 0) {
-            double[] aberto = abastecimentoDAO.buscarUltimoAbastecimentoAberto(veiculo.getPlacaDoCarro());
-            if (aberto != null && kmIni >= aberto[0] && aberto[1] > 0) {
-                double kmRodadosBanco = kmIni - aberto[0];
-                double mediaBanco = abastecimentoDAO.calcularMedia(kmRodadosBanco, aberto[1]);
-                double custoKmBanco = abastecimentoDAO.calcularCustoPorKm(aberto[2], kmRodadosBanco);
-
-                lblMediaCalculada.setText(String.format("%.3f km/L", mediaBanco));
+                lblMediaCalculada.setText(String.format("%.3f km/L", media));
                 lblDetalheCalculo.setText(String.format(
-                        "Fechando anterior | KM: %.0f | Custo/KM: R$ %.2f", kmRodadosBanco, custoKmBanco
+                        "KM Rodados: %.0f | Custo/KM: R$ %.2f", kmRodados, custoKm
                 ));
                 return;
             }
 
-            // 3. Fallback: usa o último registro de referência no banco (aberto ou fechado)
-            double[] ref = abastecimentoDAO.buscarUltimoAbastecimentoReferencia(veiculo.getPlacaDoCarro());
-            if (ref != null && ref[2] > 0) {
-                double baseKm = (ref[1] > 0 && kmIni > ref[1]) ? ref[1] : ref[0];
-                double kmRef = (kmIni > baseKm) ? (kmIni - baseKm) : (ref[1] - ref[0]);
-                if (kmRef > 0) {
-                    double mediaRef = abastecimentoDAO.calcularMedia(kmRef, ref[2]);
-                    double custoKmRef = abastecimentoDAO.calcularCustoPorKm(ref[3], kmRef);
-                    if (mediaRef <= 0 && ref[4] > 0) {
-                        mediaRef = ref[4];
-                    }
+            Veiculo veiculo = (Veiculo) cmbVeiculoAbast.getSelectedItem();
+            if (veiculo != null && kmIni != null && kmIni > 0) {
+                double[] aberto = abastecimentoDAO.buscarUltimoAbastecimentoAberto(veiculo.getPlacaDoCarro());
+                if (aberto != null && kmIni >= aberto[0] && aberto[1] > 0) {
+                    double kmRodadosBanco = kmIni - aberto[0];
+                    double mediaBanco = abastecimentoDAO.calcularMedia(kmRodadosBanco, aberto[1]);
+                    double custoKmBanco = abastecimentoDAO.calcularCustoPorKm(aberto[2], kmRodadosBanco);
 
-                    lblMediaCalculada.setText(String.format("%.3f km/L", mediaRef));
+                    lblMediaCalculada.setText(String.format("%.3f km/L", mediaBanco));
                     lblDetalheCalculo.setText(String.format(
-                            "Base banco | KM: %.0f | Custo/KM: R$ %.2f", kmRef, custoKmRef
+                            "Fechando anterior | KM: %.0f | Custo/KM: R$ %.2f", kmRodadosBanco, custoKmBanco
                     ));
                     return;
                 }
-                if (ref[4] > 0) {
-                    lblMediaCalculada.setText(String.format("%.3f km/L", ref[4]));
-                    lblDetalheCalculo.setText("Última média no banco");
-                    return;
+
+                double[] ref = abastecimentoDAO.buscarUltimoAbastecimentoReferencia(veiculo.getPlacaDoCarro());
+                if (ref != null && ref[2] > 0) {
+                    double baseKm = (ref[1] > 0 && kmIni > ref[1]) ? ref[1] : ref[0];
+                    double kmRef = (kmIni > baseKm) ? (kmIni - baseKm) : (ref[1] - ref[0]);
+                    if (kmRef > 0) {
+                        double mediaRef = abastecimentoDAO.calcularMedia(kmRef, ref[2]);
+                        double custoKmRef = abastecimentoDAO.calcularCustoPorKm(ref[3], kmRef);
+                        if (mediaRef <= 0 && ref[4] > 0) {
+                            mediaRef = ref[4];
+                        }
+
+                        lblMediaCalculada.setText(String.format("%.3f km/L", mediaRef));
+                        lblDetalheCalculo.setText(String.format(
+                                "Base banco | KM: %.0f | Custo/KM: R$ %.2f", kmRef, custoKmRef
+                        ));
+                        return;
+                    }
+                    if (ref[4] > 0) {
+                        lblMediaCalculada.setText(String.format("%.3f km/L", ref[4]));
+                        lblDetalheCalculo.setText("Última média no banco");
+                        return;
+                    }
                 }
+
+                double ultimaMedia = abastecimentoDAO.buscarUltimaMediaConsolidada(veiculo.getPlacaDoCarro());
+                lblMediaCalculada.setText(String.format("%.3f km/L", ultimaMedia));
+                lblDetalheCalculo.setText("Aguardando próximo KM para fechar ciclo");
+                return;
             }
 
-            // 4. Última média consolidada do veículo
-            double ultimaMedia = abastecimentoDAO.buscarUltimaMediaConsolidada(veiculo.getPlacaDoCarro());
-            lblMediaCalculada.setText(String.format("%.3f km/L", ultimaMedia));
-            lblDetalheCalculo.setText("Aguardando próximo KM para fechar ciclo");
-            return;
+            lblMediaCalculada.setText("0.000 km/L");
+            lblDetalheCalculo.setText("KM Rodados: 0 | Custo/KM: R$ 0,00");
+        } catch (NumberFormatException ex) {
+            txtLitrosCalculados.setText("0,000");
+            lblMediaCalculada.setText("0.000 km/L");
+            lblDetalheCalculo.setText("Verifique os números informados");
+        } catch (SQLException ex) {
+            lblMediaCalculada.setText("0.000 km/L");
+            lblDetalheCalculo.setText("Erro ao consultar banco");
         }
-
-        lblMediaCalculada.setText("0.000 km/L");
-        lblDetalheCalculo.setText("KM Rodados: 0 | Custo/KM: R$ 0,00");
-    } catch (NumberFormatException ex) {
-        txtLitrosCalculados.setText("0,000");
-        lblMediaCalculada.setText("0.000 km/L");
-        lblDetalheCalculo.setText("Verifique os números informados");
-    } catch (SQLException ex) {
-        lblMediaCalculada.setText("0.000 km/L");
-        lblDetalheCalculo.setText("Erro ao consultar banco");
     }
-}
 
     private void salvarAbastecimento() {
         try {
@@ -980,6 +1215,7 @@ public class TelaPrincipal extends JFrame {
             txtValorAbastecido.setText("");
             txtLitrosCalculados.setText("0,000");
             dateChooserAbast.setDate(null);
+            estilizarDateChooser(dateChooserAbast);
 
             carregarVeiculos();
             preencherKmInicialDoVeiculo();
@@ -1036,18 +1272,6 @@ public class TelaPrincipal extends JFrame {
 
         cmbPostoAbast.setModel(modelPosto);
         cmbPostoAbast.setEnabled(!lista.isEmpty());
-    }
-
-    private void carregarRelatorio() {
-        try {
-            List<Object[]> linhas = abastecimentoDAO.listarRelatorio();
-            modeloTabelaRelatorio.setRowCount(0);
-            for (Object[] linha : linhas) {
-                modeloTabelaRelatorio.addRow(linha);
-            }
-        } catch (SQLException ex) {
-            mostrarErro("Erro ao carregar listagem: " + ex.getMessage());
-        }
     }
 
     private void mostrarErro(String mensagem) {
@@ -1181,6 +1405,4 @@ public class TelaPrincipal extends JFrame {
             g.drawString(title, textRect.x, textRect.y + metrics.getAscent());
         }
     }
-    
-    
 }
