@@ -57,6 +57,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.plaf.basic.BasicTabbedPaneUI;
+import javax.swing.plaf.basic.BasicTableHeaderUI;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
@@ -388,12 +389,22 @@ public class TelaPrincipal extends JFrame {
         tabela.setShowHorizontalLines(true);
         tabela.setFillsViewportHeight(true);
         if (destacarRelatorio) {
-            tabela.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+            tabela.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         }
 
         JTableHeader header = tabela.getTableHeader();
         header.setReorderingAllowed(false);
         header.setPreferredSize(new Dimension(0, 38));
+        header.setOpaque(true);
+        header.setBackground(BG_HEADER_TBL);
+        header.setUI(new BasicTableHeaderUI() {
+            @Override
+            public void paint(Graphics g, JComponent c) {
+                g.setColor(BG_HEADER_TBL);
+                g.fillRect(0, 0, c.getWidth(), c.getHeight());
+                super.paint(g, c);
+            }
+        });
         header.setDefaultRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value,
@@ -468,6 +479,16 @@ public class TelaPrincipal extends JFrame {
         scroll.getViewport().setBackground(BG_CARD);
         scroll.setBackground(BG_CARD);
         scroll.setBorder(new RoundedBorder(BORDER_COLOR, 12));
+
+        JPanel cantoHeader = new JPanel();
+        cantoHeader.setBackground(BG_HEADER_TBL);
+        cantoHeader.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR));
+        scroll.setCorner(JScrollPane.UPPER_RIGHT_CORNER, cantoHeader);
+
+        JPanel cantoInferior = new JPanel();
+        cantoInferior.setBackground(BG_CARD);
+        scroll.setCorner(JScrollPane.LOWER_RIGHT_CORNER, cantoInferior);
+
         return scroll;
     }
 
@@ -713,7 +734,6 @@ public class TelaPrincipal extends JFrame {
         JPanel painel = new JPanel(new BorderLayout(0, 14));
         painel.setBackground(BG_MAIN);
 
-        // Barra de filtros (sem botão Atualizar)
         JPanel painelFiltros = criarCard();
         painelFiltros.setLayout(new BorderLayout(16, 0));
 
@@ -749,7 +769,6 @@ public class TelaPrincipal extends JFrame {
         painelFiltros.add(combos, BorderLayout.CENTER);
         painelFiltros.add(lblTempoAcumulado, BorderLayout.EAST);
 
-        // Cartões MEDIA e GERAL
         JPanel resumoGrid = new JPanel(new GridLayout(1, 2, 14, 0));
         resumoGrid.setOpaque(false);
 
@@ -787,7 +806,6 @@ public class TelaPrincipal extends JFrame {
         topo.add(painelFiltros, BorderLayout.NORTH);
         topo.add(resumoGrid, BorderLayout.CENTER);
 
-        // Tabela de 11 colunas
         modeloTabelaRelatorio = new DefaultTableModel(
                 new Object[]{
                     "DATA", "POSTO", "COMBUSTIVEL", "KM INICIAL", "KM FINAL",
@@ -806,7 +824,6 @@ public class TelaPrincipal extends JFrame {
         painel.add(envolverTabela(tabela), BorderLayout.CENTER);
         return painel;
     }
-    
 
     private JLabel criarValorResumo(String texto) {
         JLabel lbl = new JLabel(texto, SwingConstants.RIGHT);
